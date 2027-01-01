@@ -2,6 +2,9 @@
 
 Ứng dụng đồng hồ bấm giờ và đếm ngược siêu nhẹ (~13,2 MB), tối giản và tối ưu tài nguyên dành cho **Windows 10 / Windows 11, Linux và macOS**.
 
+#Trang web tải chính thức
+``https://w5f5rc6sm2-jpg.github.io/Gar-Stopwatch/
+``
 ## 📸 Giao diện thực tế
 
 <img width="439" height="517" alt="Gar Stopwatch Interface" src="https://github.com/user-attachments/assets/0cdef5f1-0e6f-421a-a048-103da1736a9d" />
