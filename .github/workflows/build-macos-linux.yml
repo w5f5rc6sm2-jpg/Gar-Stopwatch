@@ -20,12 +20,14 @@ jobs:
 
       - name: Cài đặt thư viện
         run: |
-          pip install pywebview pyinstaller
+          python -m pip install --upgrade pip
+          pip install pywebview pyinstaller pyobjc-core pyobjc-framework-Cocoa pyobjc-framework-WebKit
 
       - name: Đóng gói Gar Stopwatch cho macOS
         run: |
-          pyinstaller --noconsole --windowed --name "Gar Stopwatch" gar_stopwatch.py
-          cd dist && zip -r "Gar-Stopwatch-macOS.zip" "Gar Stopwatch.app"
+          PY_FILE=$(ls *.py | head -n 1)
+          python -m PyInstaller --noconsole --windowed --name "Gar Stopwatch" "$PY_FILE"
+          ditto -c -k --sequesterRsrc --keepParent "dist/Gar Stopwatch.app" "dist/Gar-Stopwatch-macOS.zip"
 
       - name: Xuất file tải về (macOS)
         uses: actions/upload-artifact@v4
@@ -55,7 +57,8 @@ jobs:
 
       - name: Đóng gói Gar Stopwatch cho Linux
         run: |
-          pyinstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" gar_stopwatch.py
+          PY_FILE=$(ls *.py | head -n 1)
+          python -m PyInstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" "$PY_FILE"
 
       - name: Xuất file tải về (Linux)
         uses: actions/upload-artifact@v4
