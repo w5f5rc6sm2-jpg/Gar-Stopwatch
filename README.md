@@ -4,9 +4,8 @@
 
 ## 📸 Giao diện thực tế
 
-<p align="center">
-  <img width="450" alt="Giao diện Gar Stopwatch" src="DÁN_LINK_ẢNH_GAR_STOPWATCH_CỦA_BRO_VÀO_ĐÂY" />
-</p>
+<img width="439" height="517" alt="image" src="https://github.com/user-attachments/assets/0cdef5f1-0e6f-421a-a048-103da1736a9d" />
+
 
 ## ✨ Tính năng nổi bật
 
