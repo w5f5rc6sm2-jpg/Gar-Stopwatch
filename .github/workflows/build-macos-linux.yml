@@ -1,70 +1,179 @@
-name: Build macOS & Linux
+import webview
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+HTML_CONTENT = """<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+  body {
+    background-color: #18181b;
+    color: #f4f4f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100vh;
+    padding: 24px 20px;
+  }
+  .timer-box {
+    margin-top: 16px;
+    margin-bottom: 22px;
+    text-align: center;
+  }
+  #display {
+    font-size: 56px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    color: #ffffff;
+  }
+  .ms {
+    font-size: 32px;
+    color: #38bdf8;
+  }
+  .hint {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #a1a1aa;
+  }
+  kbd {
+    background: #27272a;
+    border: 1px solid #3f3f46;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 12px;
+    color: #e4e4e7;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  button {
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  #startStopBtn { background-color: #0284c7; color: white; min-width: 120px; }
+  #startStopBtn.running { background-color: #d97706; }
+  #lapBtn { background-color: #27272a; color: #e4e4e7; }
+  #lapBtn:hover { background-color: #3f3f46; }
+  #resetBtn { background-color: #27272a; color: #f87171; }
+  #resetBtn:hover { background-color: #3f3f46; }
+  .laps {
+    width: 100%;
+    flex: 1;
+    overflow-y: auto;
+    border-top: 1px solid #27272a;
+    padding-top: 10px;
+  }
+  .lap-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .lap-item:nth-child(odd) { background-color: #202024; }
+  .lap-num { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="timer-box">
+    <div id="display">00:00<span class="ms">.00</span></div>
+    <div class="hint">Bấm <kbd>Space</kbd> Bắt đầu/Tạm dừng • <kbd>L</kbd> Ghi vòng • <kbd>R</kbd> Đặt lại</div>
+  </div>
 
-jobs:
-  build-macos:
-    name: 1. Build cho macOS (.app / .zip)
-    runs-on: macos-latest
-    steps:
-      - name: Tải mã nguồn
-        uses: actions/checkout@v4
+  <div class="controls">
+    <button id="startStopBtn" onclick="toggleTimer()">Bắt đầu</button>
+    <button id="lapBtn" onclick="recordLap()">Vòng (Lap)</button>
+    <button id="resetBtn" onclick="resetTimer()">Đặt lại</button>
+  </div>
 
-      - name: Cài đặt Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+  <div class="laps" id="lapsList"></div>
 
-      - name: Cài đặt thư viện
-        run: |
-          python -m pip install --upgrade pip
-          pip install pywebview pyinstaller pyobjc-core pyobjc-framework-Cocoa pyobjc-framework-WebKit
+<script>
+  let running = false;
+  let startTime = 0;
+  let elapsed = 0;
+  let timerId = null;
+  let lapCount = 0;
 
-      - name: Đóng gói Gar Stopwatch cho macOS
-        run: |
-          PY_FILE=$(find . -maxdepth 3 -name "*.py" | head -n 1)
-          echo "File tim thay: $PY_FILE"
-          if [ -z "$PY_FILE" ]; then echo "Loi: Khong tim thay file .py nao trong repo!"; exit 1; fi
-          python -m PyInstaller --noconsole --windowed --name "Gar Stopwatch" "$PY_FILE"
-          ditto -c -k --sequesterRsrc --keepParent "dist/Gar Stopwatch.app" "dist/Gar-Stopwatch-macOS.zip"
+  const display = document.getElementById('display');
+  const startStopBtn = document.getElementById('startStopBtn');
+  const lapsList = document.getElementById('lapsList');
 
-      - name: Xuất file tải về (macOS)
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gar-Stopwatch-macOS
-          path: dist/Gar-Stopwatch-macOS.zip
+  function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+    const centiseconds = String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+    return minutes + ':' + seconds + '<span class="ms">.' + centiseconds + '</span>';
+  }
 
-  build-linux:
-    name: 2. Build cho Linux (Ubuntu/Debian)
-    needs: build-macos
-    runs-on: ubuntu-latest
-    steps:
-      - name: Tải mã nguồn
-        uses: actions/checkout@v4
+  function update() {
+    const current = elapsed + (performance.now() - startTime);
+    display.innerHTML = formatTime(current);
+    timerId = requestAnimationFrame(update);
+  }
 
-      - name: Cài đặt Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+  function toggleTimer() {
+    if (!running) {
+      running = true;
+      startTime = performance.now();
+      startStopBtn.textContent = 'Tạm dừng';
+      startStopBtn.classList.add('running');
+      timerId = requestAnimationFrame(update);
+    } else {
+      running = false;
+      elapsed += performance.now() - startTime;
+      cancelAnimationFrame(timerId);
+      startStopBtn.textContent = 'Tiếp tục';
+      startStopBtn.classList.remove('running');
+    }
+  }
 
-      - name: Cài đặt gói hệ thống WebKit2GTK & PyInstaller
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev
-          sudo apt-get install -y gir1.2-webkit2-4.1 || sudo apt-get install -y gir1.2-webkit2-4.0
-          pip install pywebview pyinstaller
+  function resetTimer() {
+    running = false;
+    cancelAnimationFrame(timerId);
+    elapsed = 0;
+    lapCount = 0;
+    display.innerHTML = '00:00<span class="ms">.00</span>';
+    startStopBtn.textContent = 'Bắt đầu';
+    startStopBtn.classList.remove('running');
+    lapsList.innerHTML = '';
+  }
 
-      - name: Đóng gói Gar Stopwatch cho Linux
-        run: |
-          PY_FILE=$(find . -maxdepth 3 -name "*.py" | head -n 1)
-          if [ -z "$PY_FILE" ]; then echo "Loi: Khong tim thay file .py nao trong repo!"; exit 1; fi
-          python -m PyInstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" "$PY_FILE"
+  function recordLap() {
+    const current = running ? elapsed + (performance.now() - startTime) : elapsed;
+    if (current === 0) return;
+    lapCount++;
+    const item = document.createElement('div');
+    item.className = 'lap-item';
+    item.innerHTML = '<span class="lap-num">Vòng ' + lapCount + '</span><span>' + formatTime(current).replace(/<[^>]*>/g, '') + '</span>';
+    lapsList.prepend(item);
+  }
 
-      - name: Xuất file tải về (Linux)
-        uses: actions/upload-artifact@v4
-        with:
-          name: Gar-Stopwatch-Linux
-          path: dist/Gar-Stopwatch-Linux
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleTimer();
+    } else if (e.key.toLowerCase() === 'r') {
+      resetTimer();
+    } else if (e.key.toLowerCase() === 'l') {
+      recordLap();
+    }
+  });
+</script>
+</body>
+</html>"""
+
+if __name__ == '__main__':
+    webview.create_window('Gar Stopwatch', html=HTML_CONTENT, width=420, height=480, resizable=False)
+    webview.start()
