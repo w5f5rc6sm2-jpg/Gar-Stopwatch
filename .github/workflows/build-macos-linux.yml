@@ -28,7 +28,7 @@ jobs:
 
       - name: Đóng gói cho macOS
         run: |
-          python -m PyInstaller --noconsole --windowed --name "Gar Stopwatch" gar_stopwatch.py
+          python -m PyInstaller --noconsole --windowed --name "Gar Stopwatch" code.py
           ditto -c -k --sequesterRsrc --keepParent "dist/Gar Stopwatch.app" "dist/Gar-Stopwatch-macOS.zip"
 
       - name: Lưu file macOS tạm thời
@@ -59,7 +59,7 @@ jobs:
 
       - name: Đóng gói cho Linux
         run: |
-          python -m PyInstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" gar_stopwatch.py
+          python -m PyInstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" code.py
 
       - name: Lưu file Linux tạm thời
         uses: actions/upload-artifact@v4
@@ -87,7 +87,7 @@ jobs:
       - name: Đẩy lên GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-beta
+          tag_name: v1.0.0(beta)
           files: release-files/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
