@@ -24,8 +24,7 @@ jobs:
 
       - name: Đóng gói Gar Stopwatch cho macOS
         run: |
-          PY_FILE=$(ls *.py | head -n 1)
-          pyinstaller --noconsole --windowed --name "Gar Stopwatch" "$PY_FILE"
+          pyinstaller --noconsole --windowed --name "Gar Stopwatch" gar_stopwatch.py
           cd dist && zip -r "Gar-Stopwatch-macOS.zip" "Gar Stopwatch.app"
 
       - name: Xuất file tải về (macOS)
@@ -56,8 +55,7 @@ jobs:
 
       - name: Đóng gói Gar Stopwatch cho Linux
         run: |
-          PY_FILE=$(ls *.py | head -n 1)
-          pyinstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" "$PY_FILE"
+          pyinstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" gar_stopwatch.py
 
       - name: Xuất file tải về (Linux)
         uses: actions/upload-artifact@v4
