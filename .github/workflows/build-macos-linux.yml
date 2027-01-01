@@ -25,7 +25,9 @@ jobs:
 
       - name: Đóng gói Gar Stopwatch cho macOS
         run: |
-          PY_FILE=$(ls *.py | head -n 1)
+          PY_FILE=$(find . -maxdepth 3 -name "*.py" | head -n 1)
+          echo "File tim thay: $PY_FILE"
+          if [ -z "$PY_FILE" ]; then echo "Loi: Khong tim thay file .py nao trong repo!"; exit 1; fi
           python -m PyInstaller --noconsole --windowed --name "Gar Stopwatch" "$PY_FILE"
           ditto -c -k --sequesterRsrc --keepParent "dist/Gar Stopwatch.app" "dist/Gar-Stopwatch-macOS.zip"
 
@@ -57,7 +59,8 @@ jobs:
 
       - name: Đóng gói Gar Stopwatch cho Linux
         run: |
-          PY_FILE=$(ls *.py | head -n 1)
+          PY_FILE=$(find . -maxdepth 3 -name "*.py" | head -n 1)
+          if [ -z "$PY_FILE" ]; then echo "Loi: Khong tim thay file .py nao trong repo!"; exit 1; fi
           python -m PyInstaller --noconsole --onefile --name "Gar-Stopwatch-Linux" "$PY_FILE"
 
       - name: Xuất file tải về (Linux)
